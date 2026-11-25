@@ -72,3 +72,39 @@ def test_missing_pip_is_prepared_in_core_interpreter(monkeypatch):
     assert all(cmd[0] == sys.executable for cmd in calls)
     assert calls[1][1:] == ['-m', 'ensurepip']
     assert '--no-deps' in calls[2] and calls[2][-1] == 'Pillow>=11,<13'
+
+
+def test_open_launcher_even_when_comfy_is_running(tmp_path, monkeypatch):
+    import json
+    import os
+    state = setup['execute'].__globals__
+    (tmp_path / 'bundle.json').write_text(json.dumps(str(tmp_path)))
+    exe = tmp_path / 'launcher.exe'
+    monkeypatch.setitem(state, 'launcher', lambda root: exe)
+    monkeypatch.setitem(state, 'running_bundle', lambda port: tmp_path)
+    opened = []
+    monkeypatch.setattr(os, 'startfile', lambda path, **kw: opened.append(path), raising=False)
+    reply = setup['execute']('launch', {'config_path': str(tmp_path / 'config.json')}, tmp_path)
+    assert opened == [str(exe)]
+    assert '版本管理' in reply['message']
+
+
+def test_another_running_bundle_does_not_replace_user_selection(tmp_path, monkeypatch):
+    import json
+    state = setup['inspect'].__globals__
+    saved = tmp_path / 'chosen'
+    other = tmp_path / 'other'
+    (tmp_path / 'bundle.json').write_text(json.dumps(str(saved)))
+    monkeypatch.setitem(state, 'check_pillow', lambda: (True, 'ok'))
+    monkeypatch.setitem(state, 'seven_zip', lambda: None)
+    monkeypatch.setitem(state, 'running_bundle', lambda port: other)
+    monkeypatch.setitem(state, 'launcher', lambda root: root / 'launcher.exe')
+    inspected = []
+    def env(root):
+        inspected.append(root)
+        return {'python': '3.13', 'torch': '2.8', 'cuda': True, 'device': 'test GPU'}
+    monkeypatch.setitem(state, 'check_bundle_python', env)
+    result = setup['inspect']({'config_path': str(tmp_path / 'config.json')}, tmp_path)
+    assert not result['active'] and result['comfy_version'] is None
+    assert json.loads((tmp_path / 'bundle.json').read_text()) == str(saved)
+    assert inspected == [saved]

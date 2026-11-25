@@ -285,10 +285,14 @@ def inspect(context, folder):
     add("Core 图片依赖", good, note + " · " + sys.executable)
     archive_tool = seven_zip()
     active = None
+    comfy_version = None
     try:
         server, port = local_server(cfg)
         active = running_bundle(port)
-        if active:
+        if active and root and root.resolve() != active.resolve():
+            active = None
+            add("服务目录", False, "配置端口上的服务来自另一份秋叶包。请启动所选目录的 ComfyUI，并在常规配置核对端口。")
+        if active and root is None:
             root = active
             write_json(folder / "bundle.json", str(active))
     except Exception as exc:
@@ -304,10 +308,11 @@ def inspect(context, folder):
             add("秋叶运行环境", False, exc)
     try:
         if not active:
-            raise ValueError("尚未在配置的端口识别到秋叶包内的 Python。请用绘世启动器启动，再检查地址。")
+            raise ValueError("尚未在配置的端口识别到秋叶包内的 Python。请在绘世启动器选择 ComfyUI 版本并启动，再检查地址。")
         with httpx.Client(base_url=server + "/", trust_env=False, timeout=6) as client:
             stats = client.get("system_stats").raise_for_status().json()
             system = stats["system"]
+            comfy_version = str(system["comfyui_version"])
             add("ComfyUI 服务", True, f"{server} · ComfyUI {system['comfyui_version']}")
             add("秋叶运行环境", True, f"Python {system['python_version'].split()[0]} · PyTorch {system['pytorch_version']}")
             devices = [str(d["name"]) for d in stats["devices"] if d.get("type") != "cpu"]
@@ -320,6 +325,7 @@ def inspect(context, folder):
         add("连接自检", False, exc)
     return {"rows": rows, "pillow": good, "bundle": found, "active": bool(active),
             "archive_tool": bool(archive_tool), "captured": captured,
+            "comfy_version": comfy_version,
             "configuration_id": configuration_id(cfg),
             "workflow": any(r["title"] == "工作流" and r["ok"] for r in rows)}
 
@@ -373,15 +379,16 @@ def execute(action, context, folder):
         write_json(folder / "bundle.json", str(root))
         return {"message": "已选用 " + str(root)}
     if action == "launch":
-        _, port = local_server(config(context))
-        if running_bundle(port):
-            return {"message": "秋叶服务已经在运行。"}
         saved = read_json(folder / "bundle.json")
-        exe = launcher(Path(saved)) if saved else None
+        root = Path(saved) if saved else None
+        if root is None:
+            _, port = local_server(config(context))
+            root = running_bundle(port)
+        exe = launcher(root)
         if not exe:
             raise ValueError("请先选择已有秋叶目录或安装整合包。")
         os.startfile(str(exe), cwd=str(exe.parent))
-        return {"message": "已打开绘世启动器。启动 ComfyUI 后点击重新检查。"}
+        return {"message": "已打开绘世启动器。请在「版本管理」选择 ComfyUI 版本，完成启动后点击重新检查。"}
     if action == "seven_zip":
         if not seven_zip():
             winget = shutil.which("winget.exe")
@@ -484,7 +491,7 @@ def worker(args):
         "install_bundle": "请在 Windows 桌面依次选择压缩包和安装位置，随后开始校验与解压。",
         "pillow": "正在为 Core 准备 Pillow 并验证图片读写，最多等待五分钟。",
         "seven_zip": "正在安装 7-Zip，请留意 Windows 的安装窗口。",
-        "launch": "正在打开绘世启动器，请在启动器中启动 ComfyUI。",
+        "launch": "正在打开绘世启动器，请选择 ComfyUI 版本并启动服务。",
         "test_image": "正在生成测试图，请等待 ComfyUI 执行完成。",
     }
     write_json(folder / (job + ".json"), {"done": False, "message": stages.get(action, "正在处理…")})

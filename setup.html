@@ -10,11 +10,23 @@
 <p id="next-step" role="status"></p>
 <p id="checked-at"></p>
 <p id="message" role="status" aria-live="polite">等候 Core 页面接口…</p>
-<section><h2>Windows 本机环境</h2><dl id="checks"></dl><div class="actions">
-<button data-action="pillow" class="primary" id="repair">安装图片依赖</button>
-<button data-action="launch" id="launch">打开绘世启动器</button></div></section>
-<details id="install"><summary>选择或安装秋叶整合包</summary><p>已有整合包可以直接选择。首次安装请从作者发布页下载原包，再选择压缩包和解压位置；文件选择窗口会出现在运行 Core 的 Windows 桌面。</p>
-<div class="actions"><button data-action="choose">选择已有目录</button><button data-action="source">打开作者发布页</button><button data-action="install_bundle">从压缩包安装</button><button data-action="seven_zip" id="archive-tool">安装 7-Zip</button></div></details>
+<details id="install" open><summary>获取秋叶整合包</summary>
+<p>仅接入 Windows 秋叶版 ComfyUI 整合包。选择已有包体，或从秋葉aaaki 的发布渠道下载。</p>
+<div class="actions" role="radiogroup" aria-label="获取方式">
+<label><input type="radio" name="source-mode" value="local" checked> 导入本地整合包</label>
+<label><input type="radio" name="source-mode" value="download"> 下载秋叶整合包</label></div>
+<div id="source-local"><p>已经解压的包请选择根目录；本地压缩包可以直接导入并选择安装位置。</p>
+<button data-action="choose">选择已解压目录</button></div>
+<div id="source-download" hidden><p>在作者发布页选择秋叶整合包并下载。下载完成后，导入压缩包进行解压和校验。</p>
+<button data-action="source">前往作者发布页下载</button></div>
+<div class="actions"><button data-action="install_bundle" id="import-archive">导入本地压缩包</button><button data-action="seven_zip" id="archive-tool">安装 7-Zip</button></div>
+<p>目录和文件选择窗口会出现在运行 Core 的 Windows 桌面。</p></details>
+<section><h2>选择 ComfyUI 版本</h2>
+<p>导入和下载完成后，都在绘世启动器的「版本管理」中选择需要的 ComfyUI 版本，再启动服务。已有安装也可以继续使用当前版本。</p>
+<p id="engine-version">启动服务后，重新检查以读取实际运行的 ComfyUI 版本。</p>
+<button data-action="launch" id="launch">打开绘世启动器选择版本</button></section>
+<section><h2>检查运行环境</h2><dl id="checks"></dl><div class="actions">
+<button data-action="pillow" class="primary" id="repair">安装图片依赖</button></div></section>
 <section><h2>工作流试图</h2><p>在「常规配置」保存 API 工作流或基础模型，再重新检查。试图使用当前配置画一只白猫，调用一次本机显卡。</p>
 <button id="test" data-action="test_image">生成测试图</button><div id="sample" hidden><p>上次成功生成的测试图</p><img alt="上次本机测试图"><p><code></code></p></div></section>
 <section><h2>QQ 回图验收</h2><p>在同一 Bot 启用「QQ 连接」和「ComfyUI 生图」，从目标私聊或群聊请她画一张图。在原会话收到图片后完成验收。本机试图只验证生成与取图。</p></section>
@@ -45,14 +57,17 @@ function draw(){
   byId('next-step').textContent=!checks?'点击重新检查，读取这台电脑的准备情况。'
     :checks.stale?'配置已变化，请重新检查。'
     :!checks.bundle?'下一步：选择已有秋叶目录，或下载并安装整合包。'
+    :!checks.active?'下一步：在绘世启动器选择 ComfyUI 版本并启动，然后重新检查。'
     :!checks.pillow?'下一步：安装 Core 图片依赖。'
-    :!checks.active?'下一步：打开绘世启动器，启动 ComfyUI 后重新检查。'
     :!checks.workflow?'环境已连通。下一步：在常规配置选择工作流，然后重新检查。'
     :'环境与工作流检查通过，可以生成一张测试图。';
   byId('checked-at').textContent=checks?.captured?'上次检查 · '+new Date(checks.captured).toLocaleString():'';
   byId('archive-tool').hidden=checks?.archive_tool===true;
   byId('repair').hidden=checks?.pillow===true;
-  byId('launch').hidden=!checks?.bundle||checks?.active===true;
+  byId('launch').hidden=!checks?.bundle;
+  byId('engine-version').textContent=checks?.comfy_version&&!checks.stale
+    ?'上次检查时运行的 ComfyUI 版本 · '+checks.comfy_version
+    :'启动服务后，重新检查以读取实际运行的 ComfyUI 版本。';
   for(const b of controls)b.disabled=loading||!config?.pageActions?.[b.dataset.action]||Boolean(job&&!job.done&&b.dataset.action!=='inspect');
   byId('test').disabled||=!fresh||!checks.workflow||!checks.pillow;
   if(snapshot.sample){
@@ -101,6 +116,12 @@ window.addEventListener('message',e=>{
     const call=pending;pending=null;clearTimeout(call.timer);
     if(d.ok)call.resolve(d.result);else call.reject(Error(d.message||'宿主未完成操作。'));
   }
+});
+for(const radio of document.querySelectorAll('[name=source-mode]'))radio.addEventListener('change',()=>{
+  const downloading=radio.value==='download';
+  byId('source-local').hidden=downloading;
+  byId('source-download').hidden=!downloading;
+  byId('import-archive').textContent=downloading?'下载完成，导入压缩包':'导入本地压缩包';
 });
 for(const b of controls)b.addEventListener('click',()=>act(b.dataset.action));
 draw();parent.postMessage({type:'telyincore:config:get'},'*');
