@@ -6,12 +6,15 @@
 *{box-sizing:border-box}body{max-width:760px;margin:0 auto;padding:16px}header,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.actions{justify-content:start;margin:10px 0}section,details{padding:14px 0;border-top:1px solid var(--line)}h1{font-size:21px}h1,h2,p{margin:4px 0 8px}h2,summary{font-size:16px;font-weight:600}small,p{color:var(--muted)}button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:7px;background:transparent;padding:6px 11px;cursor:pointer}button:disabled{opacity:.55;cursor:default}.primary{background:var(--accent);border-color:transparent;color:light-dark(white,#142c20)}button:focus-visible,summary:focus-visible{outline:2px solid var(--accent)}dl{margin:8px 0}dl>div{display:grid;grid-template-columns:minmax(95px,1fr) 3fr;gap:8px;padding:5px 0}dt{font-weight:600}dd{margin:0;color:var(--muted);overflow-wrap:anywhere}.warn{color:light-dark(#834e17,#eabc83)}#message{min-height:1.6em;white-space:pre-line}img{max-width:min(256px,100%);border-radius:6px}code{overflow-wrap:anywhere}summary{cursor:pointer}
 </style>
 <header><h1>首次部署</h1><button data-action="inspect">重新检查</button></header>
+<p>适用于 Windows 秋叶版 ComfyUI。先完成环境准备，再选择工作流和试图。</p>
+<p id="next-step" role="status"></p>
+<p id="checked-at"></p>
 <p id="message" role="status" aria-live="polite">等候 Core 页面接口…</p>
 <section><h2>Windows 本机环境</h2><dl id="checks"></dl><div class="actions">
 <button data-action="pillow" class="primary" id="repair">安装图片依赖</button>
 <button data-action="launch" id="launch">打开绘世启动器</button></div></section>
 <details id="install"><summary>选择或安装秋叶整合包</summary><p>已有整合包可以直接选择。首次安装请从作者发布页下载原包，再选择压缩包和解压位置；文件选择窗口会出现在运行 Core 的 Windows 桌面。</p>
-<div class="actions"><button data-action="choose">选择已有目录</button><button data-action="source">打开作者发布页</button><button data-action="install_bundle">从压缩包安装</button><button data-action="seven_zip">安装 7-Zip</button></div></details>
+<div class="actions"><button data-action="choose">选择已有目录</button><button data-action="source">打开作者发布页</button><button data-action="install_bundle">从压缩包安装</button><button data-action="seven_zip" id="archive-tool">安装 7-Zip</button></div></details>
 <section><h2>工作流试图</h2><p>在「常规配置」保存 API 工作流或基础模型，再重新检查。试图使用当前配置画一只白猫，调用一次本机显卡。</p>
 <button id="test" data-action="test_image">生成测试图</button><div id="sample" hidden><p>上次成功生成的测试图</p><img alt="上次本机测试图"><p><code></code></p></div></section>
 <section><h2>QQ 回图验收</h2><p>在同一 Bot 启用「QQ 连接」和「ComfyUI 生图」，从目标私聊或群聊请她画一张图。在原会话收到图片后完成验收。本机试图只验证生成与取图。</p></section>
@@ -32,16 +35,26 @@ function request(action){
 }
 function draw(){
   const checks=snapshot.checks, job=snapshot.job;
+  const fresh=Boolean(checks&&!checks.stale);
   const rows=byId('checks');rows.replaceChildren();
   for(const r of checks?.rows||[]){
     const line=document.createElement('div'), label=document.createElement('dt'), detail=document.createElement('dd');
     label.textContent=r.title;detail.textContent=(r.ok?'✓ ':'待处理 · ')+r.detail;
     if(!r.ok)detail.className='warn';line.append(label,detail);rows.append(line);
   }
+  byId('next-step').textContent=!checks?'点击重新检查，读取这台电脑的准备情况。'
+    :checks.stale?'配置已变化，请重新检查。'
+    :!checks.bundle?'下一步：选择已有秋叶目录，或下载并安装整合包。'
+    :!checks.pillow?'下一步：安装 Core 图片依赖。'
+    :!checks.active?'下一步：打开绘世启动器，启动 ComfyUI 后重新检查。'
+    :!checks.workflow?'环境已连通。下一步：在常规配置选择工作流，然后重新检查。'
+    :'环境与工作流检查通过，可以生成一张测试图。';
+  byId('checked-at').textContent=checks?.captured?'上次检查 · '+new Date(checks.captured).toLocaleString():'';
+  byId('archive-tool').hidden=checks?.archive_tool===true;
   byId('repair').hidden=checks?.pillow===true;
   byId('launch').hidden=!checks?.bundle||checks?.active===true;
   for(const b of controls)b.disabled=loading||!config?.pageActions?.[b.dataset.action]||Boolean(job&&!job.done&&b.dataset.action!=='inspect');
-  byId('test').disabled||=!checks?.workflow||!checks?.pillow;
+  byId('test').disabled||=!fresh||!checks.workflow||!checks.pillow;
   if(snapshot.sample){
     const box=byId('sample');box.hidden=false;box.querySelector('img').src=snapshot.sample.preview;
     box.querySelector('code').textContent=snapshot.sample.path;
@@ -60,7 +73,7 @@ async function act(action,auto=false){
     if(action==='status')firstStatus=false;
     if(Object.hasOwn(data,'job'))snapshot=data;
     const job=snapshot.job;
-    if(job&&!job.done){message('操作进行中，请留意本机窗口。');next='status';delay=1500;}
+    if(job&&!job.done){message(job.message||'操作进行中，请留意本机窗口。');next='status';delay=1500;}
     else if(data.message){message(data.message);}
     else if(job){
       message(job.error||job.message||'操作完成');
@@ -70,15 +83,18 @@ async function act(action,auto=false){
         if(job.action==='inspect'&&snapshot.checks&&!snapshot.checks.bundle)byId('install').open=true;
       }
     }else if(auto){next='inspect';}
-    if(initial&&(!job||job.done)&&!job?.error)next='inspect';
-  }catch(e){message(e.message);}
+    if(initial&&(!job||job.done))next='inspect';
+  }catch(e){if(snapshot.checks)snapshot.checks.stale=true;message(e.message);}
   finally{loading=false;draw();if(next)poll=setTimeout(()=>act(next,true),delay);}
 }
 window.addEventListener('message',e=>{
   if(e.source!==parent)return;
   const d=e.data;
   if(d?.type==='telyincore:config:state'){
-    config=d.config;draw();
+    const changed=config&&config.revision!==d.config?.revision;
+    config=d.config;
+    if(changed&&snapshot.checks)snapshot.checks.stale=true;
+    draw();
     if(!config?.pageActions?.inspect){message('请使用支持插件操作者页面的 Core。');return;}
     if(d.active&&!opened){opened=true;act('status',true);}
   }else if(d?.type==='telyincore:page:result'&&pending&&d.id===pending.id){

@@ -3,6 +3,8 @@ import asyncio
 import ctypes
 from contextlib import contextmanager
 import io
+import hashlib
+from datetime import datetime, timezone
 import json
 import ntpath
 import os
@@ -109,6 +111,54 @@ def check_pillow():
         return True, "Pillow " + __version__ + "，PNG 读写正常"
     except (ImportError, OSError, ValueError) as exc:
         return False, "Core 图片依赖需要修复 · " + str(exc)
+
+
+def configuration_id(cfg):
+    return hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()
+
+
+def check_bundle_python(root):
+    code = "import json,sys,torch; print(json.dumps(dict(python=sys.version.split()[0],torch=torch.__version__,cuda=torch.cuda.is_available(),device=torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')))"
+    result = subprocess.run([str(root / "python/python.exe"), "-c", code], cwd=root,
+                            capture_output=True, encoding="utf-8", errors="replace",
+                            timeout=60, creationflags=NO_WINDOW)
+    if result.returncode:
+        raise ValueError("秋叶包内 Python 或 PyTorch 加载失败，请打开绘世启动器检查运行环境，或重新解压完整整合包。")
+    try:
+        return json.loads(result.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError) as exc:
+        raise ValueError("未获得秋叶 Python 的环境信息，请在绘世启动器查看诊断。") from exc
+
+
+def install_pillow():
+    if check_pillow()[0]:
+        return
+    check = subprocess.run([sys.executable, "-m", "pip", "--version"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=30, creationflags=NO_WINDOW)
+    if check.returncode:
+        bootstrap = subprocess.run([sys.executable, "-m", "ensurepip"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   timeout=60, creationflags=NO_WINDOW)
+        if bootstrap.returncode:
+            raise ValueError("Core 的 Python 缺少 pip，自动准备失败。请通过 Core 启动器修复 Python 环境后重试。")
+    result = subprocess.run([sys.executable, "-m", "pip", "--disable-pip-version-check", "install",
+                            "--only-binary=:all:", "--no-deps", "--force-reinstall", "Pillow>=11,<13"],
+                            capture_output=True, encoding="utf-8", errors="replace",
+                            timeout=300, creationflags=NO_WINDOW)
+    if result.returncode:
+        log = result.stderr + result.stdout
+        if "CERTIFICATE_VERIFY_FAILED" in log:
+            reason = "下载证书校验失败，请检查系统时间和代理证书。"
+        elif "PermissionError" in log or "Access is denied" in log or "WinError 5" in log:
+            reason = "目标环境写入被拒绝，请检查目录权限或正在占用文件的进程。"
+        elif "No matching distribution" in log or "Could not find a version" in log:
+            reason = "当前软件源未提供兼容包，请检查网络、Python 版本及 pip 软件源。"
+        else:
+            reason = "请检查网络、代理和 pip 软件源后重试。"
+        raise ValueError("Pillow 安装失败。" + reason + " 目标解释器为 " + sys.executable)
+    cmd = [sys.executable, "-c", "import runpy,sys; ok,msg=runpy.run_path(sys.argv[1])['check_pillow'](); print(msg); sys.exit(0 if ok else 1)", str(PACKAGE / "setup_page.py")]
+    subprocess.run(cmd, check=True, timeout=20, creationflags=NO_WINDOW)
 
 
 def seven_zip():
@@ -228,10 +278,12 @@ def inspect(context, folder):
     saved = read_json(folder / "bundle.json")
     root = Path(saved) if saved else None
     rows = []
+    captured = datetime.now(timezone.utc).isoformat()
     def add(title, ok, detail):
         rows.append({"title": title, "ok": ok, "detail": str(detail)})
     good, note = check_pillow()
-    add("Core 图片依赖", good, note)
+    add("Core 图片依赖", good, note + " · " + sys.executable)
+    archive_tool = seven_zip()
     active = None
     try:
         server, port = local_server(cfg)
@@ -243,6 +295,13 @@ def inspect(context, folder):
         add("本机地址", False, exc)
     found = bool(launcher(root))
     add("秋叶整合包", found, root if found else "请选择已有目录，或下载并安装整合包。")
+    if found and not active:
+        try:
+            env = check_bundle_python(root)
+            add("秋叶运行环境", True, f"Python {env['python']} · PyTorch {env['torch']}")
+            add("推理设备", env["cuda"], env["device"])
+        except Exception as exc:
+            add("秋叶运行环境", False, exc)
     try:
         if not active:
             raise ValueError("尚未在配置的端口识别到秋叶包内的 Python。请用绘世启动器启动，再检查地址。")
@@ -260,6 +319,8 @@ def inspect(context, folder):
     except Exception as exc:
         add("连接自检", False, exc)
     return {"rows": rows, "pillow": good, "bundle": found, "active": bool(active),
+            "archive_tool": bool(archive_tool), "captured": captured,
+            "configuration_id": configuration_id(cfg),
             "workflow": any(r["title"] == "工作流" and r["ok"] for r in rows)}
 
 
@@ -325,7 +386,8 @@ def execute(action, context, folder):
         if not seven_zip():
             winget = shutil.which("winget.exe")
             if not winget:
-                webbrowser.open("https://www.7-zip.org/")
+                if not webbrowser.open("https://www.7-zip.org/"):
+                    raise ValueError("请访问 https://www.7-zip.org/ 安装 Windows 版 7-Zip。")
                 return {"message": "已打开 7-Zip 官网，请安装 Windows 版后继续。"}
             subprocess.run([winget, "install", "--id", "7zip.7zip", "--exact", "--source", "winget",
                             "--accept-source-agreements", "--accept-package-agreements"],
@@ -341,13 +403,7 @@ def execute(action, context, folder):
         write_json(folder / "bundle.json", str(root))
         return {"message": "已校验并选用 " + str(root)}
     if action == "pillow":
-        if not check_pillow()[0]:
-            subprocess.run([sys.executable, "-m", "pip", "--disable-pip-version-check", "install",
-                            "--only-binary=:all:", "--no-deps", "--force-reinstall", "Pillow>=11,<13"],
-                           timeout=300, check=True)
-            # Recheck in a clean interpreter even after a failed/partial previous import.
-            cmd = [sys.executable, "-c", "import runpy,sys; ok,msg=runpy.run_path(sys.argv[1])['check_pillow'](); print(msg); sys.exit(0 if ok else 1)", str(PACKAGE / "setup_page.py")]
-            subprocess.run(cmd, check=True, timeout=20)
+        install_pillow()
         return {"message": "Core 的 Pillow 已通过 PNG 读写检查，可以重新启用生图插件。"}
     if action == "test_image":
         return test_image(context, folder)
@@ -370,15 +426,18 @@ def process_alive(pid):
         kernel.CloseHandle(handle)
 
 
-def status(folder):
+def status(folder, cfg=None):
     job = read_json(folder / "current.json")
     if job:
         result = read_json(folder / (job["id"] + ".json"))
         if result:
             job.update(result)
-        elif not process_alive(job["pid"]):
+        if not job.get("done") and not process_alive(job["pid"]):
             job.update(done=True, error="上次操作中断，结果未知。请重新检查，核对执行历史后再试图。")
-    return {"job": job, "checks": read_json(folder / "checks.json"),
+    checks = read_json(folder / "checks.json")
+    if checks and cfg is not None:
+        checks["stale"] = checks.get("configuration_id") != configuration_id(cfg)
+    return {"job": job, "checks": checks,
             "sample": read_json(folder / "sample.json")}
 
 
@@ -389,7 +448,7 @@ def handle(context, action, payload):
         return {"error": "部署动作不接受外部命令或路径参数。"}
     folder = Path(context["data_dir"]) / "setup"
     if action == "status":
-        return status(folder)
+        return status(folder, config(context))
     if action == "source":
         if not webbrowser.open(SOURCE):
             return {"error": "请在 Windows 浏览器打开 " + SOURCE}
@@ -397,7 +456,7 @@ def handle(context, action, payload):
     if action not in ACTIONS | {"seven_zip"}:
         return {"error": "未知部署操作。"}
     folder.mkdir(parents=True, exist_ok=True)
-    previous = status(folder)["job"]
+    previous = status(folder, config(context))["job"]
     if previous and not previous.get("done"):
         return {"error": "已有任务正在进行，请等待当前结果。"}
     import telyincore.plugins
@@ -410,7 +469,7 @@ def handle(context, action, payload):
     write_json(folder / "current.json", {"id": job, "action": action, "pid": proc.pid, "done": False})
     if previous:
         (folder / (previous["id"] + ".json")).unlink(missing_ok=True)
-    return status(folder)
+    return status(folder, config(context))
 
 
 def worker(args):
@@ -419,6 +478,16 @@ def worker(args):
     folder = Path(runtime) / "setup"
     context = {"bot_id": bot, "config_path": cfg, "data_dir": runtime}
     result = {"done": True}
+    stages = {
+        "inspect": "正在检查 Core 图片依赖、秋叶环境和服务连接…",
+        "choose": "请在 Windows 桌面的文件夹窗口选择秋叶整合包根目录。",
+        "install_bundle": "请在 Windows 桌面依次选择压缩包和安装位置，随后开始校验与解压。",
+        "pillow": "正在为 Core 准备 Pillow 并验证图片读写，最多等待五分钟。",
+        "seven_zip": "正在安装 7-Zip，请留意 Windows 的安装窗口。",
+        "launch": "正在打开绘世启动器，请在启动器中启动 ComfyUI。",
+        "test_image": "正在生成测试图，请等待 ComfyUI 执行完成。",
+    }
+    write_json(folder / (job + ".json"), {"done": False, "message": stages.get(action, "正在处理…")})
     try:
         from contextlib import nullcontext
         lock = deployment_lock() if action in {"pillow", "seven_zip", "install_bundle", "test_image", "launch"} else nullcontext()
