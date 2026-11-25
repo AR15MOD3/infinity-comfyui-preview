@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ComfyUI 部署与检查</title>
+<title>ComfyUI 配置</title>
 <style>
 :root{color-scheme:light dark;font:13px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;color:light-dark(#2c3848,#dce4ef);--surface:light-dark(#fcfdff,#222932);--soft:light-dark(#f5f7fa,#292f39);--line:light-dark(#d7dfeb,#414b59);--muted:light-dark(#596981,#acb9ca);--accent:light-dark(#466d9f,#a2c3ee);--good:light-dark(#34715a,#9acdb4);--warn:light-dark(#94651c,#e8bf7e);background:transparent}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;padding:2px 0 14px}button,input{font:inherit}h1,h2,p{margin:0}h1,h2{font-size:14px;font-weight:650;line-height:1.5}p{color:var(--muted)}button{min-height:34px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;cursor:pointer}button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}button:disabled{opacity:.5;cursor:default}.primary{color:var(--accent);border-color:var(--accent);background:var(--soft)}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.heading,.actions,.card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.heading,.card-head{justify-content:space-between}.heading{margin-bottom:10px}.hint{font-size:11px;color:var(--muted)}.status-list{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 14px}.badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;line-height:1.5;padding:4px 9px;border:1px solid var(--line);border-radius:20px;background:var(--soft);color:var(--muted)}.badge::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}.badge[data-state=good]{color:var(--good)}.badge[data-state=warn]{color:var(--warn)}.guidance{padding:11px 14px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;background:var(--soft);margin-bottom:14px}.guidance p{color:inherit}#message{white-space:pre-line;overflow-wrap:anywhere;font-size:12px;color:var(--muted);margin-top:5px}#message[data-error=true]{color:var(--warn)}#message:empty{display:none}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.card{min-width:0;border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--surface)}.card-head{margin-bottom:12px}.card>p{margin:10px 0}.card .actions{margin-top:14px}.mode{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--soft);border:1px solid var(--line);border-radius:8px;margin:12px 0}.mode label{flex:1;min-width:145px;text-align:center;position:relative;cursor:pointer;padding:5px 8px;border:1px solid transparent;border-radius:5px;font-size:12px;color:var(--muted)}.mode label:has(input:checked){background:var(--surface);border-color:var(--line);color:var(--accent);font-weight:600}.mode label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:1px}.mode input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.source-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.source-copy{min-height:0}.value{display:block;border:1px solid var(--line);background:var(--soft);padding:8px 10px;border-radius:7px;margin-top:6px;overflow-wrap:anywhere;font:12px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}.field{margin-top:12px;color:var(--muted);font-size:11px}.checks{margin:0}.checks>div{padding:9px 0;border-top:1px solid var(--line)}.checks>div:first-child{border-top:0;padding-top:0}.checks dt{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;gap:10px}.checks dd{margin:4px 0 0;font-size:11px;color:var(--muted);overflow-wrap:anywhere}.result{font-size:11px;font-weight:400;color:var(--good);white-space:nowrap}.warn{color:var(--warn)}.empty{color:var(--muted);padding:12px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.footnote{margin:14px 0 0;padding:12px 2px;border-top:1px solid var(--line);font-size:12px}.footnote strong{display:block;font-size:12px;margin-bottom:4px}.sample{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.sample img{width:90px;max-height:120px;object-fit:contain;border-radius:6px;background:var(--soft)}.sample code{display:block;overflow-wrap:anywhere;font-size:11px;color:var(--muted);margin-top:5px}.small-label{font-size:11px;color:var(--muted);font-weight:400}#engine-version{font-size:12px;margin-top:10px}#test-reason{margin-top:8px} @media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.card{padding:15px}.heading{align-items:flex-start}.heading>.hint{width:100%}.source-copy{min-height:0}} @media(prefers-reduced-motion:no-preference){button{transition:border-color .15s,color .15s}}
+
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:0 0 16px}.tabs button{transition:none;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);padding:10px 16px}.tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}.editor{display:grid;gap:6px;color:var(--muted);font-size:12px;margin-top:16px}.editor input{width:100%;min-width:0;min-height:36px;border:1px solid var(--line);border-radius:7px;background:var(--soft);color:inherit;padding:7px 10px}.editor input:disabled{opacity:.6}.editor small{font-size:11px}.savebar{position:sticky;bottom:0;z-index:2;background:var(--surface);border-radius:8px;padding:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 0;margin-top:14px;border-top:1px solid var(--line)}.savebar p{flex:1;min-width:180px;font-size:12px}.explanation{white-space:pre-wrap;color:var(--muted);line-height:1.8;background:var(--soft);border:1px solid var(--line);padding:12px;border-radius:7px;font-size:12px;margin-top:12px}.single{max-width:800px}.flow-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}.mapping{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.tab-panel{outline:none}#draft-hint{color:var(--warn)}@media(max-width:700px){.flow-grid,.mapping{grid-template-columns:1fr}.tabs button{padding:9px 12px}.savebar p{width:100%;order:-1}}
 </style>
-<header class="heading"><h1>部署与检查 <span class="small-label"> / Windows · 秋叶整合包</span></h1><span id="checked-at" class="hint"></span></header>
-<div class="status-list" aria-label="环境状态">
+<nav class="tabs" role="tablist" aria-label="ComfyUI 设置"><button id="tab-basic" role="tab" aria-controls="panel-basic" aria-selected="true" tabindex="0" data-tab="basic">基础配置</button><button id="tab-env" role="tab" aria-controls="panel-env" aria-selected="false" tabindex="-1" data-tab="env">环境</button><button id="tab-flow" role="tab" aria-controls="panel-flow" aria-selected="false" tabindex="-1" data-tab="flow">工作流</button></nav><div class="status-list" aria-label="环境状态">
 <span class="badge" id="state-bundle">整合包 · 待检查</span><span class="badge" id="state-service">服务 · 待检查</span><span class="badge" id="state-pillow">图片依赖 · 待检查</span><span class="badge" id="state-workflow">工作流 · 待检查</span></div>
-<div class="guidance"><div class="heading" style="margin:0"><p id="next-step" role="status"></p><button data-action="inspect">重新检查</button></div><p id="message" role="status" aria-live="polite">等候 Core 页面接口…</p></div>
-<main class="grid">
-<section class="card" id="install"><div class="card-head"><h2>秋叶整合包</h2><span class="small-label">获取与导入</span></div>
+<p id="draft-hint" class="hint" hidden>有未保存的修改。先保存后再检查或试图。</p><div class="guidance"><div class="heading" style="margin:0"><p id="next-step" role="status"></p><button data-action="inspect">重新检查</button></div><p id="message" role="status" aria-live="polite">等候 Core 页面接口…</p></div>
+<section id="panel-basic" class="tab-panel single" role="tabpanel" aria-labelledby="tab-basic"><section class="card"><div class="card-head"><h2>ComfyUI 连接</h2><span class="small-label">Windows · 秋叶整合包</span></div><p>填写绘世启动器显示的服务地址。整合包导入、启动器和运行检查在「环境」中管理。</p><label class="editor">服务地址<input data-field="server" aria-label="服务地址" placeholder="http://127.0.0.1:8188" autocomplete="off" spellcheck="false"><small>端口以绘世启动器显示为准。Core 与 ComfyUI 在同一台电脑时，通常使用本机地址。</small></label></section><footer class="footnote"><strong>QQ 功能扩展</strong><p>需要在同一 Bot 启用「QQ 连接」与「ComfyUI 生图」。私聊和群聊的准入范围沿用 QQ 插件设置。</p></footer></section><section id="panel-env" class="tab-panel" role="tabpanel" aria-labelledby="tab-env" hidden><div class="heading"><h2>本机环境</h2><span id="checked-at" class="hint"></span></div><div class="grid"><section class="card" id="install"><div class="card-head"><h2>秋叶整合包</h2><span class="small-label">获取与导入</span></div>
 <p>仅支持秋葉aaaki 整合包。已有包体可直接导入，也可以前往作者发布页下载。</p>
 <div class="mode" role="radiogroup" aria-label="获取方式"><label><input type="radio" name="source-mode" value="local" checked>导入本地整合包</label><label><input type="radio" name="source-mode" value="download">下载秋叶整合包</label></div>
 <div id="source-local"><p class="source-copy">选择已解压的整合包根目录；如果还未解压，可直接导入压缩包。</p></div>
@@ -20,23 +20,23 @@
 <p class="hint">文件选择窗口会出现在运行 Core 的 Windows 桌面。</p></section>
 <section class="card"><div class="card-head"><h2>选择 ComfyUI 版本</h2><span class="small-label">启动与连接</span></div>
 <p>无论导入还是下载，都在绘世启动器的「版本管理」中选择 ComfyUI 版本，再启动服务。已有安装也可继续使用当前版本。</p>
-<div class="field">已保存的服务地址<span class="value" id="server-value">等待配置</span></div>
+
 <p id="engine-version">启动服务后，重新检查以读取实际运行的 ComfyUI 版本。</p>
 <div class="actions"><button data-action="launch" class="primary" id="launch">打开绘世启动器选择版本</button></div>
-<p class="hint">端口以启动器显示为准；地址可在上方「常规配置」修改。</p></section>
+<p class="hint">端口以启动器显示为准；地址在「基础配置」中修改。</p></section>
 <section class="card"><div class="card-head"><h2>运行环境</h2><span class="small-label" id="check-count">等待自检</span></div><dl id="checks" class="checks"></dl><div class="actions"><button data-action="pillow" class="primary" id="repair">安装图片依赖</button></div></section>
-<section class="card"><div class="card-head"><h2>工作流试图</h2><span class="small-label">本机验证</span></div>
-<p>使用已保存的配置画一只白猫，验证生成与取图。工作流和模型在「常规配置」中设置。</p>
-<div class="field">当前工作流<span class="value" id="workflow-value">等待配置</span></div>
-<div class="field">基础工作流模型<span class="value" id="model-value">等待配置</span></div>
+<section class="card"><div class="card-head"><h2>QQ 环境与能力说明</h2><span class="small-label">只读</span></div><p>QQ 环境提示词仍由 QQ 插件和 Core 管理。ComfyUI 是其绘图扩展，不替换原有来源前缀、会话范围或上下文。</p><div class="explanation">按画面描述用 ComfyUI 生成一张图片。QQ 会话请求画图时调用；成功后把回执中的 image 交给 qq_send_image，发回发起请求的私聊或群聊。</div><p class="hint">上面是当前随 comfyui_generate 提供的静态工具说明。尚未接入独立的环境文本追加接口，此处不代表新增提示词已注入。</p><p class="hint">后续环境补充应追加在 QQ 环境说明之后；时间、进度、错误和查询结果保留在对应事件或工具回执中。</p></section></div></section><section id="panel-flow" class="tab-panel" role="tabpanel" aria-labelledby="tab-flow" hidden><div class="flow-grid"><section class="card"><div class="card-head"><h2>生成工作流</h2><span class="small-label">当前支持一个工作流</span></div><p>可使用内置基础文生图，也可指定已在 ComfyUI 验证的 API 格式工作流。</p><label class="editor">API 工作流路径<input data-field="workflow_file" aria-label="API 工作流路径" placeholder="" autocomplete="off" spellcheck="false"><small>留空使用内置基础文生图；自定义工作流请填写 Core 能读取的 JSON 路径。</small></label><label class="editor">基础工作流模型<input data-field="checkpoint" aria-label="基础工作流模型" placeholder="" autocomplete="off" spellcheck="false"><small>使用自定义 API 工作流时，由其模型节点决定；此项不生效。留空时，单模型自动使用，多模型由会话选择。</small></label><div class="mapping"><label class="editor">提示词位置<input data-field="prompt_input" aria-label="提示词位置" placeholder="6.text" autocomplete="off" spellcheck="false"><small>节点 ID.输入名</small></label><label class="editor">随机种子位置<input data-field="seed_input" aria-label="随机种子位置" placeholder="3.seed" autocomplete="off" spellcheck="false"><small>留空保留工作流种子</small></label><label class="editor">输出节点 ID<input data-field="output_node" aria-label="输出节点 ID" placeholder="9" autocomplete="off" spellcheck="false"><small>读取该节点第一张成品图</small></label></div></section><section class="card"><div class="card-head"><h2>工作流试图</h2><span class="small-label">本机验证</span></div>
+<p>使用已保存的配置画一只白猫，验证生成与取图。请先保存本页设置，再重新检查。</p>
+
+
 <div class="actions"><button id="test" data-action="test_image" class="primary">生成测试图</button><span class="hint">将调用本机显卡</span></div><p class="hint" id="test-reason"></p>
 <div id="sample" class="sample" hidden><img alt="上次本机测试图"><div><p>上次成功生成的测试图</p><code></code></div></div></section>
-</main>
-<footer class="footnote"><strong>下一步 · 在 QQ 验收回图</strong><p>在同一 Bot 启用「QQ 连接」和「ComfyUI 生图」，从已允许的私聊或群聊请她画图。原会话收到图片后，才完成 QQ 回图验收。</p></footer>
-<script>
+</div><footer class="footnote"><strong>QQ 回图验收</strong><p>本机试图完成后，从已允许的 QQ 会话请她画图，确认图片回到原会话。多工作流选择与局部修复尚未接入。</p></footer></section><div class="savebar"><p id="save-message" role="status" aria-live="polite">配置按当前 Bot 保存。</p><button id="discard" hidden>放弃更改并重新读取</button><button id="save-config" class="primary" disabled>保存配置</button></div><script>
 'use strict';
 const byId=id=>document.getElementById(id);
 const controls=[...document.querySelectorAll('[data-action]')];
+let dirty=false, saving=false, draftRevision='', layoutRequested=false, refreshFields=false, saveTimer;
+const editors=[...document.querySelectorAll('[data-field]')];
 let config, seq=0, pending=null, snapshot={}, loading=false, poll, opened=false, firstStatus=true, seen='';
 const message=(text,error=false)=>{byId('message').textContent=text;byId('message').dataset.error=String(error);};
 function request(action){
@@ -71,9 +71,8 @@ function draw(){
     badge.textContent=label+' · '+(!known?(checks?.stale?'待复查':'待检查'):value?(key==='active'?'已连接':'已就绪'):(key==='active'?'未连接':'待准备'));
   }
   byId('bundle-path').textContent=checks?.rows?.find(r=>r.title==='秋叶整合包'&&r.ok)?.detail||'尚未识别，请导入后检查';
-  byId('server-value').textContent=fieldValue('server')||'未设置';
-  byId('workflow-value').textContent=fieldValue('workflow_file')||'内置基础文生图工作流';
-  byId('model-value').textContent=fieldValue('workflow_file')?'由 API 工作流指定':fieldValue('checkpoint')||'未指定 · 连接后根据可用模型选择';
+
+
   byId('check-count').textContent=checks?.rows?.length?(checks.stale?'结果待复查':checks.rows.filter(r=>r.ok).length+' / '+checks.rows.length+' 项通过'):'等待自检';
   byId('test-reason').textContent=!fresh?'请先完成环境检查。':!checks.active?'等待 ComfyUI 服务连接。':!checks.pillow?'请先安装 Core 图片依赖。':!checks.workflow?'请检查工作流与模型配置后重新检查。':'检查通过，可以试图。';
   byId('next-step').textContent=!checks?'点击重新检查，读取这台电脑的准备情况。'
@@ -81,7 +80,7 @@ function draw(){
     :!checks.bundle?'下一步：选择已有秋叶目录，或下载并安装整合包。'
     :!checks.active?'下一步：在绘世启动器选择 ComfyUI 版本并启动，然后重新检查。'
     :!checks.pillow?'下一步：安装 Core 图片依赖。'
-    :!checks.workflow?'环境已连通。下一步：在常规配置选择工作流，然后重新检查。'
+    :!checks.workflow?'环境已连通。下一步：在「工作流」中设置，然后重新检查。'
     :'环境与工作流检查通过，可以生成一张测试图。';
   byId('checked-at').textContent=checks?.captured?'上次检查 · '+new Date(checks.captured).toLocaleString('zh-CN',{hour12:false}):'';
   byId('archive-tool').hidden=checks?.archive_tool===true;
@@ -90,8 +89,12 @@ function draw(){
   byId('engine-version').textContent=checks?.comfy_version&&!checks.stale
     ?'上次检查时运行的 ComfyUI 版本 · '+checks.comfy_version
     :'启动服务后，重新检查以读取实际运行的 ComfyUI 版本。';
-  for(const b of controls)b.disabled=loading||!config?.pageActions?.[b.dataset.action]||Boolean(job&&!job.done&&b.dataset.action!=='inspect');
+  for(const b of controls)b.disabled=dirty||saving||loading||!config?.pageActions?.[b.dataset.action]||Boolean(job&&!job.done&&b.dataset.action!=='inspect');
   byId('test').disabled||=!fresh||!checks.active||!checks.workflow||!checks.pillow;
+  byId('draft-hint').hidden=!dirty;
+  byId('save-config').disabled=!dirty||saving||loading||Boolean(job&&!job.done);
+  byId('discard').hidden=!dirty;byId('discard').disabled=saving;
+  for(const e of editors)e.disabled=saving||!config;
   if(snapshot.sample){
     const box=byId('sample');box.hidden=false;box.querySelector('img').src=snapshot.sample.preview;
     box.querySelector('code').textContent=snapshot.sample.path;
@@ -129,10 +132,21 @@ window.addEventListener('message',e=>{
   if(d?.type==='telyincore:config:state'){
     const changed=config&&config.revision!==d.config?.revision;
     config=d.config;
+    if(!dirty||refreshFields){
+      for(const e of editors)e.value=fieldValue(e.dataset.field);
+      dirty=false;refreshFields=false;draftRevision=config?.revision||'';
+    }
+    if(!layoutRequested){layoutRequested=true;parent.postMessage({type:'telyincore:config:layout',mode:'integrated'},'*');}
+
     if(changed&&snapshot.checks)snapshot.checks.stale=true;
     draw();
     if(!config?.pageActions?.inspect){message('请使用支持插件操作者页面的 Core。');return;}
     if(d.active&&!opened){opened=true;act('status',true);}
+  }else if(d?.type==='telyincore:config:saved'&&saving){
+    clearTimeout(saveTimer);saving=false;
+    if(d.ok){dirty=false;refreshFields=true;byId('save-message').textContent='配置已保存。请重新检查环境与工作流。';parent.postMessage({type:'telyincore:config:dirty',dirty:false},'*');parent.postMessage({type:'telyincore:config:get'},'*');if(snapshot.checks)snapshot.checks.stale=true;}
+    else{byId('save-message').textContent=d.message||'保存失败，输入已保留。请检查配置是否已被其他页面修改。';}
+    draw();
   }else if(d?.type==='telyincore:page:result'&&pending&&d.id===pending.id){
     const call=pending;pending=null;clearTimeout(call.timer);
     if(d.ok)call.resolve(d.result);else call.reject(Error(d.message||'宿主未完成操作。'));
@@ -147,5 +161,27 @@ for(const radio of document.querySelectorAll('[name=source-mode]'))radio.addEven
   byId('import-archive').textContent=downloading?'下载完成，导入压缩包':'导入本地压缩包';
 });
 for(const b of controls)b.addEventListener('click',()=>act(b.dataset.action));
+
+for(const e of editors)e.addEventListener('input',()=>{
+  if(!dirty)draftRevision=config?.revision||'';
+  dirty=true;byId('save-message').textContent='有未保存的修改；切换页签会保留输入。';
+  parent.postMessage({type:'telyincore:config:dirty',dirty:true},'*');draw();
+});
+byId('save-config').addEventListener('click',()=>{
+  if(!dirty||saving||loading)return;
+  saving=true;byId('save-message').textContent='正在保存…';draw();
+  saveTimer=setTimeout(()=>{saving=false;byId('save-message').textContent='未收到保存回执，输入已保留；请核对后再操作。';draw();},60000);
+  parent.postMessage({type:'telyincore:config:save',revision:draftRevision,changes:editors.map(e=>({path:[e.dataset.field],value:e.value}))},'*');
+});
+byId('discard').addEventListener('click',()=>{
+  dirty=false;refreshFields=true;parent.postMessage({type:'telyincore:config:dirty',dirty:false},'*');
+  parent.postMessage({type:'telyincore:config:get'},'*');byId('save-message').textContent='已放弃更改，重新读取当前配置。';draw();
+});
+const tabs=[...document.querySelectorAll('[data-tab]')];
+function selectTab(tab){for(const t of tabs){const selected=t===tab;t.setAttribute('aria-selected',String(selected));t.tabIndex=selected?0:-1;byId('panel-'+t.dataset.tab).hidden=!selected;}}
+for(const [i,tab] of tabs.entries()){
+  tab.addEventListener('click',()=>selectTab(tab));
+  tab.addEventListener('keydown',event=>{let n;if(event.key==='ArrowRight')n=(i+1)%tabs.length;else if(event.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(event.key==='Home')n=0;else if(event.key==='End')n=tabs.length-1;else return;event.preventDefault();selectTab(tabs[n]);tabs[n].focus();});
+}
 draw();parent.postMessage({type:'telyincore:config:get'},'*');
 </script></html>
