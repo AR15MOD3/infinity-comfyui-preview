@@ -1,6 +1,8 @@
-# ComfyUI 生图
+# ComfyUI 生图（测试版）
 
-ComfyUI 生图是 TelyinCore 的独立附属插件，为 QQ 会话增加画图功能。它依赖 Core 运行。在同一个 Bot 上，「QQ 连接」（`core-infinity-qq`）负责接收私聊或群聊消息，并通过 `qq_send_image` 回图。这个插件提供 `comfyui_generate`，把画面描述交给你自己的 ComfyUI。模型在 ComfyUI 所在机器上运行。
+**测试版 · 暂无正式可用的 QQ 生图功能。** 已在 Windows 秋叶版 ComfyUI 上生成并取回一张 768 × 768 的图片。通过真实 QQ 私聊或群聊提出画图请求，再由同一会话收到图片，这一步仍待验收。
+
+本插件依赖 TelyinCore 与同一 Bot 上的「QQ 连接」。本地工具 `comfyui_generate` 将画面描述交给使用者选择的 ComfyUI 服务与工作流，`qq_send_image` 是 QQ 连接提供的回图工具。
 
 ## 下载和安装 ComfyUI（Windows）
 
@@ -23,9 +25,9 @@ ComfyUI 生图是 TelyinCore 的独立附属插件，为 QQ 会话增加画图�
 
 ## 安装与连接
 
-1. 在 Core 的插件市场刷新列表，搜索 `infinity-comfyui`，选择来源为 `AR15MOD3/infinity-comfyui` 的条目并安装。在已装插件中可以看到「ComfyUI 生图」，初始为停用。仅安装时无需启动 ComfyUI、准备模型或登录 QQ。离线时解压源码，在插件管理中从包含 `package.json` 的本机目录安装。
+1. 先将 Core 更新到 Windows beta.0.5.6.8、Linux beta.0.2.7 或更高版本。在插件市场刷新列表，搜索 `infinity-comfyui`，选择来源为 `AR15MOD3/infinity-comfyui-preview` 的条目并安装。安装后显示「ComfyUI 生图（测试版）」，初始为停用。仅安装时无需启动 ComfyUI、准备模型或登录 QQ。离线时解压源码，在插件管理中从包含 `package.json` 的本机目录安装。
 2. 准备在 QQ 使用时，在目标 Bot 上配置并启用随 Core 提供的「QQ 连接」，确认能收到目标私聊或群聊的消息。市场安装生图插件不会代为配置 QQ。
-3. 在同一 Bot 的「ComfyUI 生图」配置页填写服务地址，并选用下文的一种工作流。保存后启用插件。基础工作流在生图前查询 ComfyUI 实际可见的 checkpoint。ComfyUI 服务和模型就绪后，在 QQ 里说「帮我画一只趴在窗台上的白猫」即可发起请求。
+3. 在同一 Bot 的「ComfyUI 生图」配置页填写服务地址，并选用下文的一种工作流。保存后启用插件。基础工作流在生图前查询 ComfyUI 实际可见的 checkpoint。测试 QQ 链路时，可在已配置的会话发起画图请求，再到原会话核对实际收到的图片。
 4. TelyinCore 与 ComfyUI 都在 Windows 上时，保留默认服务地址 `http://127.0.0.1:8188`。如果启动器显示其他端口，以实际地址为准。
 5. TelyinCore 在 Linux、ComfyUI 在 Windows 时，在生图插件的配置页填入 Linux 可以访问的地址，然后保存。如果 Windows 服务已监听局域网，可填 `http://<Windows 局域网 IP>:8188`。如果只监听回环地址且已有 SSH 登录，可在 Linux 执行下列命令并保持连接，插件地址填 `http://127.0.0.1:18188`。
 
@@ -66,8 +68,7 @@ TelyinCore 需要支持 Infinity API 1、异步工具和当前 Bot 的 QQ 发图
 ## 停用、升级与数据
 
 - 在目标 Bot 的插件页停用「ComfyUI 生图」后，宿主撤下绘图工具。ComfyUI 服务由其操作者管理，已经提交的任务仍可在服务端执行历史中核对。
-- 当前 Core 插件市场没有一键升级入口，也拒绝覆盖同名安装目录。GitHub 发布新版不会自动更新本机安装。
-- 从 0.2.0 升级：先等待绘图任务结束，备份各 Bot 配置和自定义工作流；在「插件总览」卸载 ComfyUI 生图，再到「插件市场」刷新并安装新版，确认版本号后逐个核对配置、自检并重新启用。当前支持档案隔离的 Core 卸载会保留配置和缓存；仍建议升级前自行备份。
+- 插件包名仍为 `infinity-comfyui`。仓库更名后，已安装的用户请先将 Core 更新到支持此次仓库迁移的版本，再从插件市场或插件版本页更新。保留原安装目录与 Bot 配置，升级前等待绘图任务结束并备份自定义工作流。
 - 插件程序由所有 Bot 共用，卸载会先在各档案停用该插件。安装完成后按原先需要重新启用，不会自动恢复所有 Bot 的启用状态。自定义工作流请存放在插件安装目录之外。
 - 0.2.4 的配置与部署页都包含在插件内；去掉外层「常规配置 / 插件页面」需要 Core 同时支持一体化页面桥接。旧版 Core 可在「插件页面」中使用三个内层页签，不会仅因升级插件而改变 Core 外层界面。
 - 使用档案隔离的宿主将配置保存在当前 Bot 的 Infinity 插件目录，QQ 发送副本保存在该 Bot 的 `infinity/plugins/core-infinity-qq/runtime/media/outbox/`。旧式宿主使用插件目录的 `config.json` 和 Core 的 `data/media/outbox/`。升级旧式安装前须单独备份该配置文件。
